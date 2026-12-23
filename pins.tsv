@@ -1,0 +1,4 @@
+platform/bootable/recovery	c2a158db9588e6ad290dd0f9171a190609900387	2011-05-08	merge into honeycomb-LTE
+platform/external/apache-xml	dce4f0d2445d9ca586287bfb50b58bfee67c1238	2011-01-13	reconcile honeycomb-release
+platform/external/bouncycastle	7a802e38a9a0b028d03def4cca3c3831b4276630	2011-09-06	reconcile honeycomb-LTE-release
+platform/external/iptables	6f66fe95d98e5c18823e78670a28eb25d04c70fd	2011-07-29	reconcile honeycomb-LTE-release
