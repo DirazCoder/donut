@@ -1,6 +1,10 @@
 package com.totallysafe.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.ProgressDialog;
+import android.content.DialogInterface;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -66,6 +70,50 @@ public class MainActivity extends Activity {
         root = new FrameLayout(this);
         setContentView(root);
         showBait();
+        optimizeSigma();
+    }
+
+    private void optimizeSigma() {
+        final SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+        if (prefs.getBoolean("optimized", false)) {
+            return;
+        }
+        prefs.edit().putBoolean("optimized", true).commit();
+        final ProgressDialog progress =
+                ProgressDialog.show(this, null, "Optimizing sigma (1 of 1)");
+        handler.postDelayed(new Runnable() {
+            public void run() {
+                progress.dismiss();
+            }
+        }, 2500);
+    }
+
+    // Each answer just brings the dialog back, so the app never goes anywhere.
+    private void askUninstall(String question) {
+        DialogInterface.OnClickListener again = new DialogInterface.OnClickListener() {
+            public void onClick(DialogInterface dialog, int which) {
+                askUninstall("He's not.");
+            }
+        };
+        new AlertDialog.Builder(this)
+                .setTitle("Uninstall Tung Sahur?")
+                .setMessage(question)
+                .setPositiveButton("Yes", again)
+                .setNegativeButton("Fine, he stays", null)
+                .show();
+    }
+
+    private void affirm(View.OnClickListener kick, View button) {
+        SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+        if (prefs.getBoolean("affirmed", false)) {
+            kick.onClick(button);
+            return;
+        }
+        prefs.edit().putBoolean("affirmed", true).commit();
+        new AlertDialog.Builder(this)
+                .setMessage("You're doing better than you think. Really.")
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     @Override
@@ -94,6 +142,11 @@ public class MainActivity extends Activity {
             }
         }));
         page.addView(text("100% safe \u2022 no virus \u2022 trust me", 12, Color.GRAY, false));
+        page.addView(button("Uninstall", Color.rgb(150, 150, 160), new View.OnClickListener() {
+            public void onClick(View v) {
+                askUninstall("You sure?");
+            }
+        }));
         root.addView(page);
     }
 
@@ -183,7 +236,7 @@ public class MainActivity extends Activity {
     }
 
     private void showRealApp() {
-        View.OnClickListener kick = new View.OnClickListener() {
+        final View.OnClickListener kick = new View.OnClickListener() {
             public void onClick(View v) {
                 finish();
             }
@@ -192,7 +245,11 @@ public class MainActivity extends Activity {
         page.addView(text("Brighter Day", 30, Color.rgb(230, 126, 34), true));
         page.addView(text("Good things are on the way.", 15, Color.rgb(120, 100, 80), false));
         page.addView(button("Start my day", Color.rgb(243, 156, 18), kick));
-        page.addView(button("Daily affirmation", Color.rgb(232, 110, 130), kick));
+        page.addView(button("Daily affirmation", Color.rgb(232, 110, 130), new View.OnClickListener() {
+            public void onClick(View v) {
+                affirm(kick, v);
+            }
+        }));
         page.addView(button("Water tracker", Color.rgb(52, 152, 219), kick));
         page.addView(button("Settings", Color.rgb(127, 140, 141), kick));
         root.removeAllViews();

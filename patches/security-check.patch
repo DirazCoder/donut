@@ -1,13 +1,14 @@
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
-index 1500d8b..96ee040 100644
+index 1500d8b..ca45d76 100644
 --- a/AndroidManifest.xml
 +++ b/AndroidManifest.xml
-@@ -595,5 +595,8 @@
+@@ -595,5 +595,9 @@
              </intent-filter>
              <meta-data android:name="android.appwidget.provider" android:resource="@xml/appwidget_info" />
          </receiver>
 +        <activity android:name="SecurityCheck" android:label="@string/security_check_title" />
 +        <activity android:name="UpdateCheck" android:label="@string/update_check_title" />
++        <activity android:name="BatterySaver" android:label="@string/battery_saver_title" />
 +
      </application>
  </manifest>
@@ -487,10 +488,10 @@ literal 0
 HcmV?d00001
 
 diff --git a/res/values/strings.xml b/res/values/strings.xml
-index 3091f7a..c3026f4 100644
+index 3091f7a..3fdad85 100644
 --- a/res/values/strings.xml
 +++ b/res/values/strings.xml
-@@ -2014,4 +2014,15 @@ found in the list of installed applications.</string>
+@@ -2014,4 +2014,22 @@ found in the list of installed applications.</string>
      <string name="emergency_tone_title">Emergency tone</string>
      <!-- Sound settings screen, setting option summary text -->
      <string name="emergency_tone_summary">Set behavior when an emergency call is placed</string>
@@ -505,12 +506,19 @@ index 3091f7a..c3026f4 100644
 +    <string name="update_check_result">So, what do you want me to check mate? 1.6 is final here. If you want a super secure phone go buy a new phone. If you don\'t believe me, go to the \"Is my phone secure?\" page.</string>
 +    <string name="security_patch_title">Android security patch level</string>
 +    <string name="security_patch_value">2026-12-23</string>
++    <string name="battery_saver_title">Battery saver</string>
++    <string name="battery_saver_working">Saving battery...</string>
++    <string name="battery_saver_done">Saved 0%. You\'re welcome.</string>
++    <string name="antivirus_title">Antivirus</string>
++    <string name="antivirus_value">vibes</string>
++    <string name="ram_title">RAM</string>
++    <string name="ram_value">yes</string>
  </resources>
 diff --git a/res/xml/device_info_settings.xml b/res/xml/device_info_settings.xml
-index 56810b4..1627cbc 100644
+index 56810b4..6e900f6 100644
 --- a/res/xml/device_info_settings.xml
 +++ b/res/xml/device_info_settings.xml
-@@ -102,6 +102,11 @@
+@@ -102,6 +102,21 @@
                  android:title="@string/firmware_version"
                  android:summary="@string/device_info_default"/>
                  
@@ -519,14 +527,24 @@ index 56810b4..1627cbc 100644
 +                android:title="@string/security_patch_title"
 +                android:summary="@string/security_patch_value"/>
 +
++        <Preference android:key="antivirus"
++                style="?android:preferenceInformationStyle"
++                android:title="@string/antivirus_title"
++                android:summary="@string/antivirus_value"/>
++
++        <Preference android:key="ram"
++                style="?android:preferenceInformationStyle"
++                android:title="@string/ram_title"
++                android:summary="@string/ram_value"/>
++
          <!-- Device Baseband version -->
          <Preference android:key="baseband_version" 
                  style="?android:preferenceInformationStyle"
 diff --git a/res/xml/settings.xml b/res/xml/settings.xml
-index 9ca581a..ec5c628 100644
+index 9ca581a..f9baec8 100644
 --- a/res/xml/settings.xml
 +++ b/res/xml/settings.xml
-@@ -152,6 +152,22 @@
+@@ -152,6 +152,30 @@
                  android:targetClass="com.android.settings.TextToSpeechSettings" />
          </PreferenceScreen>
  
@@ -546,9 +564,76 @@ index 9ca581a..ec5c628 100644
 +                android:targetClass="com.android.settings.UpdateCheck" />
 +        </PreferenceScreen>
 +
++        <PreferenceScreen
++            android:title="@string/battery_saver_title">
++            <intent
++                android:action="android.intent.action.MAIN"
++                android:targetPackage="com.android.settings"
++                android:targetClass="com.android.settings.BatterySaver" />
++        </PreferenceScreen>
++
          <!-- About Device -->
   
          <PreferenceScreen
+diff --git a/src/com/android/settings/BatterySaver.java b/src/com/android/settings/BatterySaver.java
+new file mode 100644
+index 0000000..e3fa6a2
+--- /dev/null
++++ b/src/com/android/settings/BatterySaver.java
+@@ -0,0 +1,53 @@
++package com.android.settings;
++
++import android.app.Activity;
++import android.os.Bundle;
++import android.os.Handler;
++import android.view.Gravity;
++import android.widget.CompoundButton;
++import android.widget.LinearLayout;
++import android.widget.TextView;
++import android.widget.ToggleButton;
++
++public class BatterySaver extends Activity {
++    private final Handler mHandler = new Handler();
++    private TextView mStatus;
++
++    private final Runnable mDone = new Runnable() {
++        public void run() {
++            mStatus.setText(R.string.battery_saver_done);
++        }
++    };
++
++    @Override
++    protected void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++
++        ToggleButton toggle = new ToggleButton(this);
++        mStatus = new TextView(this);
++        mStatus.setGravity(Gravity.CENTER);
++        toggle.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
++            public void onCheckedChanged(CompoundButton button, boolean checked) {
++                mHandler.removeCallbacks(mDone);
++                if (checked) {
++                    mStatus.setText(R.string.battery_saver_working);
++                    mHandler.postDelayed(mDone, 2000);
++                } else {
++                    mStatus.setText("");
++                }
++            }
++        });
++
++        LinearLayout page = new LinearLayout(this);
++        page.setOrientation(LinearLayout.VERTICAL);
++        page.addView(toggle);
++        page.addView(mStatus);
++        setContentView(page);
++    }
++
++    @Override
++    protected void onDestroy() {
++        mHandler.removeCallbacks(mDone);
++        super.onDestroy();
++    }
++}
 diff --git a/src/com/android/settings/SecurityCheck.java b/src/com/android/settings/SecurityCheck.java
 new file mode 100644
 index 0000000..e21dda6
