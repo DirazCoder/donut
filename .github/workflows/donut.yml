@@ -1,0 +1,93 @@
+name: Build Donut
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/ccache
+          key: donut-ccache-${{ github.run_id }}
+          restore-keys: donut-ccache-
+
+      - name: Sync source
+        run: |
+          mkdir -p ~/bin ~/android ~/ccache
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o ~/bin/repo
+          chmod +x ~/bin/repo
+          git config --global user.name ci
+          git config --global user.email ci@example.invalid
+          git config --global color.ui false
+          cd ~/android
+          ~/bin/repo init -u https://android.googlesource.com/platform/manifest -b android-1.6_r2 --depth=1
+          ~/bin/repo sync -c --no-tags --no-clone-bundle --fail-fast -j8
+
+      - name: Make build container
+        run: |
+          mkdir -p ~/docker && cd ~/docker
+          cat > Dockerfile <<'EOF'
+          FROM ubuntu:12.04
+          RUN printf 'deb http://old-releases.ubuntu.com/ubuntu %s\n' \
+                'precise main universe multiverse' \
+                'precise-updates main universe multiverse' \
+                'jaunty multiverse' \
+                'jaunty-updates multiverse' > /etc/apt/sources.list
+          RUN echo 'sun-java5-jdk shared/accepted-sun-dlj-v1-1 boolean true' | debconf-set-selections \
+           && echo 'sun-java5-jre shared/accepted-sun-dlj-v1-1 boolean true' | debconf-set-selections
+          RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
+              git-core gnupg flex bison gperf build-essential zip curl python ccache \
+              gcc-4.4 g++-4.4 gcc-4.4-multilib g++-4.4-multilib libc6-dev-i386 \
+              zlib1g-dev lib32z1-dev lib32ncurses5-dev libncurses5-dev \
+              libx11-dev x11proto-core-dev sun-java5-jdk
+          EOF
+          docker build -t donut .
+
+      - name: Compile
+        run: |
+          docker run --rm \
+            -v "$HOME/android:/src" -v "$HOME/ccache:/ccache" \
+            -e JAVA_HOME=/usr/lib/jvm/java-1.5.0-sun \
+            -e USE_CCACHE=1 -e CCACHE_DIR=/ccache -e USER=ci \
+            -w /src donut bash -c '
+              export PATH=$JAVA_HOME/bin:$PATH
+              set -o pipefail
+              make -k -j4 CC=gcc-4.4 CXX=g++-4.4 2>&1 | tee build.log
+            '
+
+      - name: Fix cache ownership
+        if: always()
+        run: sudo chown -R "$USER" ~/ccache || true
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: ~/ccache
+          key: donut-ccache-${{ github.run_id }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: donut-emulator-images
+          path: |
+            ~/android/out/target/product/generic/*.img
+            ~/android/prebuilt/android-arm/kernel/kernel-qemu
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: build-log
+          path: ~/android/build.log
+
+      - name: SSH in to debug
+        if: failure()
+        uses: lhotari/action-upterm@b0357f23233f5ea6d58947c0c402e0631bab7334
+        timeout-minutes: 60
+        with:
+          limit-access-to-actor: true
+          wait-timeout-minutes: 15
