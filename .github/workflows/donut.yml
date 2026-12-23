@@ -27,6 +27,7 @@ jobs:
           ~/bin/repo init -u https://android.googlesource.com/platform/manifest -b android-1.6_r2 --depth=1
           ~/bin/repo sync -c --no-tags --no-clone-bundle --fail-fast -j8
           git -C ~/android/packages/apps/Settings apply "$GITHUB_WORKSPACE/patches/security-check.patch"
+          find ~/android/prebuilt/linux-x86/toolchain -type f -exec touch -d 2009-01-01 {} +
 
       - name: Make build container
         run: |
