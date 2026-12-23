@@ -14,6 +14,8 @@ import tempfile
 
 AOSP = os.environ.get("AOSP", "https://android.googlesource.com/")
 ICS_TAG = "android-4.0.1_r1"
+# Android 3.2 shipped mid-July 2011.
+CUTOFF = "2011-07-15"
 
 
 def git(*args):
@@ -49,15 +51,20 @@ def pick(repo):
             return sha, "merge into " + subject.rsplit(" ", 1)[1]
 
     # Older than the two branches above, so only used when neither exists.
-    return reconciled("honeycomb-release")
+    if found := reconciled("honeycomb-release"):
+        return found
+
+    # Low confidence: the mainline as of the cutoff may hold non-Honeycomb work.
+    sha = git("-C", repo, "log", "-1", "--first-parent", f"--until={CUTOFF}T23:59:59Z", "--format=%H", ICS_TAG).strip()
+    return (sha, f"date guess {CUTOFF}") if sha else None
 
 
 def main(projects):
     unresolved = 0
     for project in projects:
-        with tempfile.TemporaryDirectory() as repo:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as repo:
             try:
-                git("clone", "-q", "--bare", "--filter=blob:none", AOSP + project, repo)
+                git("clone", "-q", "--bare", "--filter=tree:0", "--single-branch", "--branch", ICS_TAG, AOSP + project, repo)
                 found = pick(repo)
                 if found:
                     sha, rule = found
