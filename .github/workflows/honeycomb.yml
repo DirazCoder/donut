@@ -35,6 +35,7 @@ jobs:
           python3 - .repo/manifests/default.xml <<'PY'
           #!/usr/bin/env python3
           """Point the honeycomb-x86 manifest at live git hosts, then verify every ref exists."""
+          import os
           import re
           import subprocess
           import sys
@@ -63,6 +64,19 @@ jobs:
                   project.set("path", project.get("path", name))
                   # SourceForge repos are flat: platform/frameworks/base -> frameworks_base
                   project.set("name", re.sub(r"^platform/", "", name).replace("/", "_"))
+
+
+          def pin(root, path):
+              with open(path) as f:
+                  pins = dict(line.split("\t")[:2] for line in f if line.strip())
+              for project in root.findall("project"):
+                  name = project.get("name")
+                  if name == "platform/frameworks/compile/pixelflinger2":
+                      root.remove(project)
+                  elif name in pins:
+                      project.set("revision", pins.pop(name))
+              if pins:
+                  sys.exit(f"Pins matching no project: {list(pins)}")
 
 
           def targets(root):
@@ -97,6 +111,7 @@ jobs:
               for element in root.findall("remote") + root.findall("default"):
                   print("original", element.tag, element.attrib)
               rewrite(root)
+              pin(root, os.path.join(os.environ["GITHUB_WORKSPACE"], "pins.tsv"))
               tree.write(path, encoding="UTF-8", xml_declaration=True)
 
               with ThreadPoolExecutor(max_workers=8) as pool:
@@ -157,7 +172,7 @@ jobs:
           path: ~/ccache
           key: ccache-${{ github.run_id }}
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: honeycomb-iso
           path: ~/android/out/target/product/*/*.iso
