@@ -18,7 +18,7 @@ platform/external/dhcpcd	98bf139a07f34b42c5b5f935f48c981a103d965d	2011-07-15	dat
 platform/external/dropbear	f57594030e578089ecf52e29559f0703b1a8ea6b	2011-07-11	date guess 2011-07-15
 platform/external/dnsmasq	f621afad94df46204c25fc2593a19d704d2637f5	2011-07-11	date guess 2011-07-15
 platform/external/dbus	aa82a573b744cf04ece55a653c1ab64b6bda7f1f	2011-07-11	date guess 2011-07-15
-platform/external/doclava	f959ed158599686910af990654d6c84d262868ff	2011-06-27	date guess 2011-07-15
+platform/external/doclava	0a39f108bf5eb50d2b3640d98416a8e9b295fd9e	2011-06-10	last commit before antlr
 platform/external/e2fsprogs	d5f550bb2f556c5d287f7c8d2b77223654bcec37	2011-07-13	date guess 2011-07-15
 platform/external/easymock	c9a234086537e5fd820b110bbd99e3cdc695004c	2011-02-08	date guess 2011-07-15
 platform/external/emma	4d37e21b7c2fa378dbf7cfe2ea57d7f5991fe6cd	2010-03-08	date guess 2011-07-15
