@@ -171,7 +171,7 @@ jobs:
               ccache -M 3G
               source build/envsetup.sh &&
               lunch generic_x86-eng &&
-              make -j4 CC=gcc-4.4 CXX=g++-4.4 iso_img
+              make -k -j4 CC=gcc-4.4 CXX=g++-4.4 iso_img
             '
 
       - name: Fix cache ownership
