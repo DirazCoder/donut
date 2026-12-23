@@ -37,7 +37,7 @@ jobs:
                 'jaunty-updates multiverse' > /etc/apt/sources.list
           RUN echo 'sun-java5-jdk shared/accepted-sun-dlj-v1-1 boolean true' | debconf-set-selections \
            && echo 'sun-java5-jre shared/accepted-sun-dlj-v1-1 boolean true' | debconf-set-selections
-          RUN dpkg --add-architecture i386
+          RUN echo 'foreign-architecture i386' > /etc/dpkg/dpkg.cfg.d/multiarch
           RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
               git-core gnupg flex bison gperf build-essential zip curl python ccache \
               gcc-4.4 g++-4.4 gcc-4.4-multilib g++-4.4-multilib libc6-dev-i386 \
@@ -89,8 +89,8 @@ jobs:
 
       - name: SSH in to debug
         if: failure()
-        uses: lhotari/action-upterm@b0357f23233f5ea6d58947c0c402e0631bab7334
-        timeout-minutes: 60
+        uses: owenthereal/action-upterm@6c2d60e09009f59cb4c45c88767c78701f14d121 # v2.8.1
+        timeout-minutes: 180
         with:
           limit-access-to-actor: true
-          wait-timeout-minutes: 15
+          wait-timeout-minutes: 30
