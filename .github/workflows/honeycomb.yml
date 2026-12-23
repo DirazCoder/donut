@@ -143,16 +143,6 @@ jobs:
           ~/bin/repo sync -c --no-tags --no-clone-bundle --no-manifest-update --fail-fast -j8
           if [ -d "$GITHUB_WORKSPACE/overlay" ]; then cp -a "$GITHUB_WORKSPACE/overlay/." ~/android/; fi
 
-      - name: Fetch JDK 6
-        env:
-          JDK6_URL: ${{ secrets.JDK6_URL }}
-        run: |
-          mkdir -p ~/jdk && cd ~/jdk
-          curl -fsSL "$JDK6_URL" -o jdk6.bin
-          sh jdk6.bin > /dev/null
-          rm jdk6.bin
-          mv jdk1.6.0_* jdk6
-
       - name: Make build container
         run: |
           mkdir -p ~/docker && cd ~/docker
@@ -162,17 +152,20 @@ jobs:
               git-core gnupg flex bison gperf build-essential zip curl python ccache \
               gcc-4.4 g++-4.4 gcc-4.4-multilib g++-4.4-multilib \
               zlib1g-dev lib32z1-dev lib32ncurses5-dev libncurses5-dev \
-              libxml2-utils xsltproc genisoimage bc
+              libxml2-utils xsltproc genisoimage bc openjdk-6-jdk
           EOF
           docker build -t honeycomb .
 
       - name: Compile
         run: |
+          # The build refuses OpenJDK by default.
+          sed -i '/grep -i openjdk/,/^endif/d' ~/android/build/core/main.mk
           docker run --rm \
-            -v "$HOME/android:/src" -v "$HOME/jdk/jdk6:/jdk6" -v "$HOME/ccache:/ccache" \
-            -e JAVA_HOME=/jdk6 -e USE_CCACHE=1 -e CCACHE_DIR=/ccache -e USER=ci \
+            -v "$HOME/android:/src" -v "$HOME/ccache:/ccache" \
+            -e JAVA_HOME=/usr/lib/jvm/java-6-openjdk-amd64 \
+            -e USE_CCACHE=1 -e CCACHE_DIR=/ccache -e USER=ci \
             -w /src honeycomb bash -c '
-              export PATH=/jdk6/bin:$PATH
+              export PATH=$JAVA_HOME/bin:$PATH
               ccache -M 3G
               source build/envsetup.sh &&
               lunch generic_x86-eng &&
