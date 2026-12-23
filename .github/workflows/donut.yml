@@ -38,6 +38,8 @@ jobs:
           ~/bin/repo sync -c --no-tags --no-clone-bundle --fail-fast -j8
           git -C ~/android/packages/apps/Settings apply "$GITHUB_WORKSPACE/patches/security-check.patch"
           cp -r "$GITHUB_WORKSPACE/apps/TotallySafe" ~/android/packages/apps/
+          python3 -m pip install --break-system-packages pillow==13.0.0.post1
+          python3 "$GITHUB_WORKSPACE/skin/reskin.py" ~/android/frameworks/base > /tmp/skinned
 
           # make compares mtimes, and a fresh sync would look newer than everything in the cached out/.
           cd ~/android
@@ -49,6 +51,7 @@ jobs:
           git -C packages/apps/Settings apply --numstat "$GITHUB_WORKSPACE/patches/security-check.patch" \
             | cut -f3 | sed 's|^|packages/apps/Settings/|' > /tmp/patched-now
           find packages/apps/TotallySafe -type f >> /tmp/patched-now
+          sed 's|^|frameworks/base/|' /tmp/skinned >> /tmp/patched-now
           sort -u out/.patched-files /tmp/patched-now | while read -r f; do
             if [ -e "$f" ]; then touch "$f"; fi
           done
