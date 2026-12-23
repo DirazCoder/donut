@@ -45,13 +45,19 @@ jobs:
           X86_REMOTE = "x86"
           X86_FETCH = "https://git.code.sf.net/p/android-x86/"
           AOSP_FETCH = "https://android.googlesource.com/"
-          # SourceForge names that differ from the manifest; unconfirmed, check() verifies them.
+          # SourceForge names that differ from the manifest.
           SF_RENAMES = {
               "external_drm": "external_libdrm",
               "hardware_drm_gralloc": "external_drm_gralloc",
               "kernel_common": "kernel",
           }
-          SKIP = {"platform/frameworks/compile/pixelflinger2", "packages_apps_AndroidTerm"}
+          # The manifest asks for android-3.0.1, which SourceForge doesn't have.
+          REVISIONS = {"kernel": "refs/heads/android-3.0.x"}
+          SKIP = {
+              "platform/frameworks/compile/pixelflinger2",
+              "platform/external/hsqldb",
+              "packages_apps_AndroidTerm",
+          }
 
 
           def rewrite(root):
@@ -81,6 +87,9 @@ jobs:
                   name = project.get("name")
                   if name in SKIP:
                       root.remove(project)
+                      pins.pop(name, None)
+                  elif name in REVISIONS:
+                      project.set("revision", REVISIONS[name])
                   elif name in pins:
                       project.set("revision", pins.pop(name))
               if pins:
