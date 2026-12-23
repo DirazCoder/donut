@@ -1,0 +1,17 @@
+name: find pins
+on: workflow_dispatch
+jobs:
+  pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sed -i 's/"--filter=blob:none"/"--filter=tree:0", "--single-branch", "--branch", ICS_TAG/' find_honeycomb.py
+          xargs -n1 -P4 python3 find_honeycomb.py < missing.txt > pins.tsv 2> unresolved.txt || true
+          wc -l pins.tsv unresolved.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pins
+          path: |
+            pins.tsv
+            unresolved.txt
