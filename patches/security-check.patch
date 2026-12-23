@@ -1,0 +1,79 @@
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 1500d8b..36feb0a 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -595,5 +595,7 @@
+             </intent-filter>
+             <meta-data android:name="android.appwidget.provider" android:resource="@xml/appwidget_info" />
+         </receiver>
++        <activity android:name="SecurityCheck" android:label="@string/security_check_title" />
++
+     </application>
+ </manifest>
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index 3091f7a..9ab6d6c 100644
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -2014,4 +2014,8 @@ found in the list of installed applications.</string>
+     <string name="emergency_tone_title">Emergency tone</string>
+     <!-- Sound settings screen, setting option summary text -->
+     <string name="emergency_tone_summary">Set behavior when an emergency call is placed</string>
++
++    <string name="security_check_title">Is my phone secure?</string>
++    <string name="security_check_button">Check my security 100% no virus</string>
++    <string name="security_check_result">OH HELL NO, I DON\'T FEEL SAFE RUNNING MY CODE HERE ITS TOO UNPATCHED GO BUY A NEW PHONE WITH ANDROID 17!!</string>
+ </resources>
+diff --git a/res/xml/settings.xml b/res/xml/settings.xml
+index 9ca581a..14f1d48 100644
+--- a/res/xml/settings.xml
++++ b/res/xml/settings.xml
+@@ -152,6 +152,14 @@
+                 android:targetClass="com.android.settings.TextToSpeechSettings" />
+         </PreferenceScreen>
+ 
++        <PreferenceScreen
++            android:title="@string/security_check_title">
++            <intent
++                android:action="android.intent.action.MAIN"
++                android:targetPackage="com.android.settings"
++                android:targetClass="com.android.settings.SecurityCheck" />
++        </PreferenceScreen>
++
+         <!-- About Device -->
+  
+         <PreferenceScreen
+diff --git a/src/com/android/settings/SecurityCheck.java b/src/com/android/settings/SecurityCheck.java
+new file mode 100644
+index 0000000..8883d36
+--- /dev/null
++++ b/src/com/android/settings/SecurityCheck.java
+@@ -0,0 +1,29 @@
++package com.android.settings;
++
++import android.app.Activity;
++import android.app.AlertDialog;
++import android.os.Bundle;
++import android.view.View;
++import android.widget.Button;
++
++public class SecurityCheck extends Activity {
++    @Override
++    protected void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++
++        Button check = new Button(this);
++        check.setText(R.string.security_check_button);
++        check.setOnClickListener(new View.OnClickListener() {
++            public void onClick(View view) {
++                new AlertDialog.Builder(SecurityCheck.this)
++                        .setMessage(R.string.security_check_result)
++                        .setPositiveButton(android.R.string.ok, null)
++                        .show();
++            }
++        });
++
++        setContentView(check, new android.view.ViewGroup.LayoutParams(
++                android.view.ViewGroup.LayoutParams.FILL_PARENT,
++                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
++    }
++}
