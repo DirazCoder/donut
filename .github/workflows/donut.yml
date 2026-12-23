@@ -65,7 +65,7 @@ jobs:
 
       - name: Fix cache ownership
         if: always()
-        run: sudo chown -R "$USER" ~/ccache || true
+        run: sudo chown -R "$USER" ~/ccache ~/android/out || true
 
       - uses: actions/cache/save@v4
         if: always()
