@@ -32,7 +32,83 @@ jobs:
           git config --global color.ui false
           cd ~/android
           ~/bin/repo init -u https://git.code.sf.net/p/android-x86/manifest -b honeycomb-x86 --depth=1
-          ~/bin/repo sync -c --no-tags --no-clone-bundle -j8
+          python3 - .repo/manifests/default.xml <<'PY'
+          #!/usr/bin/env python3
+          """Point the honeycomb-x86 manifest at live git hosts, then verify every ref exists."""
+          import re
+          import subprocess
+          import sys
+          import xml.etree.ElementTree as ET
+          from concurrent.futures import ThreadPoolExecutor
+
+          X86_REMOTE = "x86"
+          X86_FETCH = "https://git.code.sf.net/p/android-x86/"
+          AOSP_FETCH = "https://android.googlesource.com/"
+
+
+          def rewrite(root):
+              default = root.find("default")
+              remotes = {r.get("name"): r for r in root.findall("remote")}
+              aosp_name = default.get("remote")
+              if X86_REMOTE not in remotes or aosp_name == X86_REMOTE:
+                  sys.exit(f"Unexpected remotes {list(remotes)}, default={aosp_name}")
+
+              remotes[X86_REMOTE].set("fetch", X86_FETCH)
+              remotes[aosp_name].set("fetch", AOSP_FETCH)
+
+              for project in root.findall("project"):
+                  if project.get("remote") != X86_REMOTE:
+                      continue
+                  name = project.get("name")
+                  project.set("path", project.get("path", name))
+                  # SourceForge repos are flat: platform/frameworks/base -> frameworks_base
+                  project.set("name", re.sub(r"^platform/", "", name).replace("/", "_"))
+
+
+          def targets(root):
+              default = root.find("default")
+              remotes = {r.get("name"): r for r in root.findall("remote")}
+              for project in root.findall("project"):
+                  remote = remotes[project.get("remote", default.get("remote"))]
+                  revision = project.get("revision") or remote.get("revision") or default.get("revision")
+                  yield remote.get("fetch").rstrip("/") + "/" + project.get("name"), revision
+
+
+          def check(target):
+              url, revision = target
+              if re.fullmatch(r"[0-9a-f]{40}", revision):
+                  return None
+              try:
+                  result = subprocess.run(
+                      ["git", "ls-remote", "--exit-code", url, revision],
+                      capture_output=True, text=True, timeout=120,
+                  )
+              except subprocess.TimeoutExpired:
+                  return f"{url} {revision}: timed out"
+              if result.returncode == 0:
+                  return None
+              reason = result.stderr.strip().splitlines()[-1:] or ["ref not found"]
+              return f"{url} {revision}: {reason[0]}"
+
+
+          def main(path):
+              tree = ET.parse(path)
+              root = tree.getroot()
+              for element in root.findall("remote") + root.findall("default"):
+                  print("original", element.tag, element.attrib)
+              rewrite(root)
+              tree.write(path, encoding="UTF-8", xml_declaration=True)
+
+              with ThreadPoolExecutor(max_workers=8) as pool:
+                  failures = [f for f in pool.map(check, targets(root)) if f]
+              if failures:
+                  sys.exit(f"{len(failures)} unreachable projects:\n" + "\n".join(failures))
+
+
+          if __name__ == "__main__":
+              main(sys.argv[1])
+          PY
+          ~/bin/repo sync -c --no-tags --no-clone-bundle --no-manifest-update --fail-fast -j8
           if [ -d "$GITHUB_WORKSPACE/overlay" ]; then cp -a "$GITHUB_WORKSPACE/overlay/." ~/android/; fi
 
       - name: Fetch JDK 6
