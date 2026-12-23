@@ -7,9 +7,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
-      - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-
       - uses: actions/cache/restore@v4
         with:
           path: ~/ccache
@@ -40,16 +37,22 @@ jobs:
                 'jaunty-updates multiverse' > /etc/apt/sources.list
           RUN echo 'sun-java5-jdk shared/accepted-sun-dlj-v1-1 boolean true' | debconf-set-selections \
            && echo 'sun-java5-jre shared/accepted-sun-dlj-v1-1 boolean true' | debconf-set-selections
+          RUN dpkg --add-architecture i386
           RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
               git-core gnupg flex bison gperf build-essential zip curl python ccache \
               gcc-4.4 g++-4.4 gcc-4.4-multilib g++-4.4-multilib libc6-dev-i386 \
               zlib1g-dev lib32z1-dev lib32ncurses5-dev libncurses5-dev \
-              libx11-dev x11proto-core-dev sun-java5-jdk
+              libx11-dev:i386 x11proto-core-dev sun-java5-jdk
           EOF
           docker build -t donut .
 
       - name: Compile
         run: |
+          # Newer libstdc++ returns const char* from the str*chr functions on const input.
+          cd ~/android/development/emulator/qtools
+          sed -i -E 's/^( *)char \*(end|start) = rindex\(mmap_path/\1const char *\2 = rindex(mmap_path/' trace_reader.cpp
+          sed -i -E 's/(strr?chr)\(name,/\1(const_cast<char*>(name),/' dmtrace.cpp
+
           docker run --rm \
             -v "$HOME/android:/src" -v "$HOME/ccache:/ccache" \
             -e JAVA_HOME=/usr/lib/jvm/java-1.5.0-sun \
