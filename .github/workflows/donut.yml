@@ -15,12 +15,15 @@ jobs:
           key: donut-ccache-${{ github.run_id }}
           restore-keys: donut-ccache-
 
-      # Keyed on this file so a toolchain or flag change starts from a clean out/.
+      # Bump v1 after changing the toolchain or make flags, to start from a clean out/.
       - uses: actions/cache/restore@v4
         with:
           path: ~/android/out
-          key: donut-out-${{ hashFiles('.github/workflows/donut.yml') }}-${{ github.run_id }}
-          restore-keys: donut-out-${{ hashFiles('.github/workflows/donut.yml') }}-
+          key: donut-out-v1-${{ github.run_id }}
+          # The second line picks up the cache saved under the old hash-based key.
+          restore-keys: |
+            donut-out-v1-
+            donut-out-4e654c51c4f92f5e5f74979c493f30d78cb7bcc7754ef4a0dfc93a7e4924b8d4-
 
       - name: Sync source
         run: |
@@ -104,18 +107,22 @@ jobs:
       - uses: actions/cache/save@v4
         with:
           path: ~/android/out
-          key: donut-out-${{ hashFiles('.github/workflows/donut.yml') }}-${{ github.run_id }}
+          key: donut-out-v1-${{ github.run_id }}
 
       - name: Cache sizes
         if: always()
         run: du -sh ~/ccache ~/android/out || true; df -h /
 
+      # upload-artifact keeps directory structure, so gather everything into one folder first.
+      - name: Collect images
+        run: |
+          mkdir -p ~/images
+          cp ~/android/out/target/product/generic/*.img ~/android/prebuilt/android-arm/kernel/kernel-qemu ~/images/
+
       - uses: actions/upload-artifact@v7
         with:
           name: donut-emulator-images
-          path: |
-            ~/android/out/target/product/generic/*.img
-            ~/android/prebuilt/android-arm/kernel/kernel-qemu
+          path: ~/images
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
