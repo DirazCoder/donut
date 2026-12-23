@@ -38,7 +38,7 @@ jobs:
           ~/bin/repo sync -c --no-tags --no-clone-bundle --fail-fast -j8
           git -C ~/android/packages/apps/Settings apply "$GITHUB_WORKSPACE/patches/security-check.patch"
           cp -r "$GITHUB_WORKSPACE/apps/TotallySafe" ~/android/packages/apps/
-          python3 -m pip install --break-system-packages pillow==13.0.0.post1
+          python3 -m pip install --break-system-packages pillow==13.0.0
           python3 "$GITHUB_WORKSPACE/skin/reskin.py" ~/android/frameworks/base > /tmp/skinned
 
           # make compares mtimes, and a fresh sync would look newer than everything in the cached out/.
