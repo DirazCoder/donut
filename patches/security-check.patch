@@ -1,12 +1,13 @@
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
-index 1500d8b..36feb0a 100644
+index 1500d8b..96ee040 100644
 --- a/AndroidManifest.xml
 +++ b/AndroidManifest.xml
-@@ -595,5 +595,7 @@
+@@ -595,5 +595,8 @@
              </intent-filter>
              <meta-data android:name="android.appwidget.provider" android:resource="@xml/appwidget_info" />
          </receiver>
 +        <activity android:name="SecurityCheck" android:label="@string/security_check_title" />
++        <activity android:name="UpdateCheck" android:label="@string/update_check_title" />
 +
      </application>
  </manifest>
@@ -486,10 +487,10 @@ literal 0
 HcmV?d00001
 
 diff --git a/res/values/strings.xml b/res/values/strings.xml
-index 3091f7a..d260639 100644
+index 3091f7a..c3026f4 100644
 --- a/res/values/strings.xml
 +++ b/res/values/strings.xml
-@@ -2014,4 +2014,9 @@ found in the list of installed applications.</string>
+@@ -2014,4 +2014,15 @@ found in the list of installed applications.</string>
      <string name="emergency_tone_title">Emergency tone</string>
      <!-- Sound settings screen, setting option summary text -->
      <string name="emergency_tone_summary">Set behavior when an emergency call is placed</string>
@@ -498,12 +499,34 @@ index 3091f7a..d260639 100644
 +    <string name="security_check_button">Check my security 100% no virus</string>
 +    <string name="security_check_ok">What the sigma</string>
 +    <string name="security_check_result">OH HELL NO, I DON\'T FEEL SAFE RUNNING MY CODE HERE ITS TOO UNPATCHED GO BUY A NEW PHONE WITH ANDROID 17!!</string>
++
++    <string name="update_check_title">Update</string>
++    <string name="update_check_button">Check for updates</string>
++    <string name="update_check_result">So, what do you want me to check mate? 1.6 is final here. If you want a super secure phone go buy a new phone. If you don\'t believe me, go to the \"Is my phone secure?\" page.</string>
++    <string name="security_patch_title">Android security patch level</string>
++    <string name="security_patch_value">2026-12-23</string>
  </resources>
+diff --git a/res/xml/device_info_settings.xml b/res/xml/device_info_settings.xml
+index 56810b4..1627cbc 100644
+--- a/res/xml/device_info_settings.xml
++++ b/res/xml/device_info_settings.xml
+@@ -102,6 +102,11 @@
+                 android:title="@string/firmware_version"
+                 android:summary="@string/device_info_default"/>
+                 
++        <Preference android:key="security_patch"
++                style="?android:preferenceInformationStyle"
++                android:title="@string/security_patch_title"
++                android:summary="@string/security_patch_value"/>
++
+         <!-- Device Baseband version -->
+         <Preference android:key="baseband_version" 
+                 style="?android:preferenceInformationStyle"
 diff --git a/res/xml/settings.xml b/res/xml/settings.xml
-index 9ca581a..14f1d48 100644
+index 9ca581a..ec5c628 100644
 --- a/res/xml/settings.xml
 +++ b/res/xml/settings.xml
-@@ -152,6 +152,14 @@
+@@ -152,6 +152,22 @@
                  android:targetClass="com.android.settings.TextToSpeechSettings" />
          </PreferenceScreen>
  
@@ -513,6 +536,14 @@ index 9ca581a..14f1d48 100644
 +                android:action="android.intent.action.MAIN"
 +                android:targetPackage="com.android.settings"
 +                android:targetClass="com.android.settings.SecurityCheck" />
++        </PreferenceScreen>
++
++        <PreferenceScreen
++            android:title="@string/update_check_title">
++            <intent
++                android:action="android.intent.action.MAIN"
++                android:targetPackage="com.android.settings"
++                android:targetClass="com.android.settings.UpdateCheck" />
 +        </PreferenceScreen>
 +
          <!-- About Device -->
@@ -587,5 +618,41 @@ index 0000000..e21dda6
 +            mPlayer.release();
 +            mPlayer = null;
 +        }
++    }
++}
+diff --git a/src/com/android/settings/UpdateCheck.java b/src/com/android/settings/UpdateCheck.java
+new file mode 100644
+index 0000000..06cd525
+--- /dev/null
++++ b/src/com/android/settings/UpdateCheck.java
+@@ -0,0 +1,30 @@
++package com.android.settings;
++
++import android.app.Activity;
++import android.app.AlertDialog;
++import android.os.Bundle;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.Button;
++
++public class UpdateCheck extends Activity {
++    @Override
++    protected void onCreate(Bundle savedInstanceState) {
++        super.onCreate(savedInstanceState);
++
++        Button check = new Button(this);
++        check.setText(R.string.update_check_button);
++        check.setOnClickListener(new View.OnClickListener() {
++            public void onClick(View view) {
++                new AlertDialog.Builder(UpdateCheck.this)
++                        .setMessage(R.string.update_check_result)
++                        .setPositiveButton(android.R.string.ok, null)
++                        .show();
++            }
++        });
++
++        setContentView(check, new ViewGroup.LayoutParams(
++                ViewGroup.LayoutParams.FILL_PARENT,
++                ViewGroup.LayoutParams.WRAP_CONTENT));
 +    }
 +}
