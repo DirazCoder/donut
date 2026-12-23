@@ -139,7 +139,7 @@ platform/packages/inputmethods/PinyinIME	8c8df623b7097b008856c28b874a99a231eb278
 platform/packages/inputmethods/OpenWnn	5a7493236fe08b352f8b975e841de4c5357caa08	2011-07-11	date guess 2011-07-15
 platform/packages/providers/DrmProvider	227db4ab952f41474e7b8ed2898de4dc9edda6e4	2011-06-20	date guess 2011-07-15
 platform/packages/providers/ApplicationsProvider	01ff60258654b87d12c219035a637746cf1fdbf7	2011-07-12	date guess 2011-07-15
-platform/packages/providers/CalendarProvider	4d10d2da7bef342c2f5dcbfd91cc51a569a3998f	2011-07-15	date guess 2011-07-15
+platform/packages/providers/CalendarProvider	5231369dd9d214d799ad9c5b98951ba67e6036be	2011-05-26	match Calendar mr2 date
 platform/packages/inputmethods/LatinIME	98275e4512e12ca0dcee01daa6a1a3092bd11459	2011-06-08	merge into honeycomb-mr2
 platform/packages/providers/ContactsProvider	504e309b2dde68f547fb7742c9ce62e0e289a95e	2011-02-04	reconcile honeycomb-release
 platform/packages/providers/GoogleContactsProvider	4886c7a0cfba5df74b213b1fc8286c6e3f2ddaa2	2010-03-08	date guess 2011-07-15
