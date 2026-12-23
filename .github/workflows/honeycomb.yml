@@ -160,6 +160,8 @@ jobs:
         run: |
           # The build refuses OpenJDK by default.
           sed -i '/grep -i openjdk/,/^endif/d' ~/android/build/core/main.mk
+          # Broadcom's driver download is dead, and a VM doesn't need it.
+          sed -i '/^CONFIG_WL=/d' ~/android/kernel/arch/x86/configs/android-x86_defconfig
           docker run --rm \
             -v "$HOME/android:/src" -v "$HOME/ccache:/ccache" \
             -e JAVA_HOME=/usr/lib/jvm/java-6-openjdk-amd64 \
