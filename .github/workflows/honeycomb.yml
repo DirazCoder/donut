@@ -171,7 +171,8 @@ jobs:
               ccache -M 3G
               source build/envsetup.sh &&
               lunch generic_x86-eng &&
-              make -k -j4 CC=gcc-4.4 CXX=g++-4.4 iso_img
+              set -o pipefail
+              make -k -j4 CC=gcc-4.4 CXX=g++-4.4 iso_img 2>&1 | tee build.log
             '
 
       - name: Fix cache ownership
@@ -190,9 +191,16 @@ jobs:
           path: ~/android/out/target/product/*/*.iso
           if-no-files-found: error
 
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: build-log
+          path: ~/android/build.log
+
       - name: SSH in to debug
         if: failure()
-        uses: mxschmitt/action-tmate@v3
+        uses: lhotari/action-upterm@b0357f23233f5ea6d58947c0c402e0631bab7334
         timeout-minutes: 60
         with:
           limit-access-to-actor: true
+          wait-timeout-minutes: 15
